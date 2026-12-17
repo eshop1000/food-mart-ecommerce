@@ -19,6 +19,9 @@
 //   end     （可省略）結束日期，格式 "2026-11-30"（當天仍可使用）
 //   enabled （可省略）寫 false 就停用這組折扣碼
 //   note    （可省略）說明，套用成功時會顯示給買家看
+//   auto    （可省略）寫 true = 滿額自動套用，買家不用輸入（購物車會顯示「再買 NT$X 就自動折」）。
+//           這種「公開」的折扣可以直接用明碼當名稱（例如 "HAPPY"），買家自己輸入也有效。
+//   repeat  （可省略）寫 true = 累進：每滿 min 就折一次 amount（例如滿 1000 折 50、滿 2000 折 100…），只用在 fixed
 //
 // 【未來預留】折扣範圍：沒寫的話，就是用整張訂單的金額來算（目前的做法）。
 //   categories: ["飲料"]            只算這些分類的商品金額（分類名稱和網頁上的按鈕一樣）
@@ -34,5 +37,6 @@
 var DISCOUNT_SALT = "claw-shop-2026";
 var DISCOUNTS = {
   "2b09bb2cb1e8bc4b40a3430b230e2cb08f0e21d8c706baba7472ad6a762454b6": { type: "fixed", amount: 20, min: 500, start: "2026-10-27", end: "2026-12-31", note: "滿500折20" },
-  "e99ae8181f5db5c60517366bd14a3d05b90bea740ec2910aee9a9848916cf86b": { type: "fixed", amount: 50, min: 1000, start: "2026-10-27", end: "2026-12-31", note: "滿1000折50" }
+  "e99ae8181f5db5c60517366bd14a3d05b90bea740ec2910aee9a9848916cf86b": { type: "fixed", amount: 50, min: 1000, start: "2026-10-27", end: "2026-12-31", note: "滿1000折50" },
+  "HAPPY": { type: "fixed", amount: 50, min: 1000, auto: true, repeat: true, note: "每滿1000折50" }
 };

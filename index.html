@@ -139,6 +139,12 @@ header{position:relative}
 :root:not([data-look="classic"]) .htrack .hs{border:0;box-shadow:none;border-radius:0}
 :root:not([data-look="classic"]) .hdots button{border:1.5px solid var(--ink);background:var(--card)}:root:not([data-look="classic"]) .hdots button.on{background:var(--accent)}
 :root:not([data-look="classic"]) .harr{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+/* 湊額提示 */
+.nudge{margin:6px 0 8px;padding:9px 12px;border-radius:12px;background:#FFF4E5;color:#8A3B00;font-size:14px;font-weight:600;line-height:1.5}.nudge b{color:#B3261E}
+.nudge.ok{background:#E6F4EA;color:#1E5E2F}
+.nbar{display:block;height:6px;border-radius:99px;background:rgba(0,0,0,.08);margin-top:6px;overflow:hidden}.nbar i{display:block;height:100%;border-radius:99px;background:var(--btn)}
+@media (prefers-color-scheme:dark){:root[data-look="classic"] .nudge{background:#3d2a12;color:#ffd8a8}:root[data-look="classic"] .nudge b{color:#ffa8a8}:root[data-look="classic"] .nudge.ok{background:#1d3a26;color:#b2f2bb}}
+:root:not([data-look="classic"]) .nudge{border:2px solid var(--ink)}
 /* 確認訂單上方的訂單編號 */
 .toast{white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 .ono{margin:-4px 0 8px;color:var(--mute);font-size:13px;font-weight:600}
@@ -173,12 +179,12 @@ header{max-width:1000px;margin-left:auto;margin-right:auto}
 <div class="df"><div class="row" id="dsubRow" style="display:none"><span id="dsubLabel">小計</span><span id="dsub"></span></div>
 <div class="row disc promo" id="dpromoRow" style="display:none"><span id="dpromoLabel"></span><span id="dpromoAmt"></span></div>
 <div class="row disc" id="dcodeRow" style="display:none"><span id="dcodeLabel"></span><span id="dcodeAmt"></span></div>
-<div class="tt"><span>合計</span><span id="dtot">NT$0</span></div><button class="go" id="dgo" type="button">前往結帳</button><button class="cont" id="dcont" type="button">繼續選購</button><div class="hint" id="dhint">折扣碼在下一步輸入</div></div></aside>
+<div id="dnudge"></div><div class="tt"><span>合計</span><span id="dtot">NT$0</span></div><button class="go" id="dgo" type="button">前往結帳</button><button class="cont" id="dcont" type="button">繼續選購</button><div class="hint" id="dhint">折扣碼在下一步輸入</div></div></aside>
 <div class="mask" id="mask"><div class="sheet">
 <h2>確認訂單</h2><p class="ono" id="ono"></p><div id="lines"></div>
 <div class="row" id="subRow" style="display:none"><span id="subLabel">小計</span><span id="sub"></span></div>
 <div class="row disc promo" id="promoRow" style="display:none"><span id="promoLabel"></span><span id="promoAmt"></span></div>
-<div class="codebox"><input id="code" placeholder="有折扣碼嗎？" autocomplete="off" autocapitalize="characters"><button id="applyCode" type="button">套用</button></div>
+<div id="snudge"></div><div class="codebox"><input id="code" placeholder="有折扣碼嗎？" autocomplete="off" autocapitalize="characters"><button id="applyCode" type="button">套用</button></div>
 <div class="codemsg" id="codeMsg"></div>
 <div class="row disc" id="discRow" style="display:none"><span id="discLabel"></span><span id="discAmt"></span></div>
 <div class="total"><span>應付金額</span><span id="tot"></span></div>
@@ -235,7 +241,7 @@ var applied="",codeErr="";
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function promoOf(x){var best=null,t=today();(typeof PROMOS!=="undefined"&&PROMOS?PROMOS:[]).forEach(function(p){
   if(!p||p.enabled===false)return;if(p.start&&t<p.start)return;if(p.end&&t>p.end)return;
-  var hit=!!((p.categories&&p.categories.some(function(c){return inCat(x,c)}))||(p.items&&p.items.indexOf(x.n)>-1));if(!hit)return;
+  var hit=!!((p.categories&&p.categories.some(function(c){return c!==SALE&&inCatRaw(x,c)}))||(p.items&&p.items.indexOf(x.n)>-1));if(!hit)return;
   var a=Math.min(Math.max(0,Math.round(Number(p.amount)||0)),x.p);
   if(a>0&&(!best||a>best.amt))best={amt:a,label:p.label||("每件折"+a),start:p.start,end:p.end,period:p.period}});return best}
 function unit(x){var o=promoOf(x);return x.p-(o?o.amt:0)}
@@ -251,23 +257,53 @@ function eligible(rule){
     if(scoped){ok=!!((rule.categories&&rule.categories.some(function(t){return inCat(x,t)}))||(rule.items&&rule.items.indexOf(x.n)>-1))}
     if(ok)s+=q*unit(x)});
   return s}
+/* 一組折扣規則的結果：{ok, off, msg} */
+function ruleOut(rule,net,pr){
+  if(!rule||rule.enabled===false)return{ok:false,msg:"這組折扣碼目前無法使用"};
+  var t=today();
+  if(rule.start&&t<rule.start)return{ok:false,msg:"這組折扣碼還沒開始"};
+  if(rule.end&&t>rule.end)return{ok:false,msg:"這組折扣碼已過期"};
+  var base=eligible(rule),min=rule.min||0;
+  if(base<=0)return{ok:false,msg:"購物車裡沒有符合這組折扣碼的商品"};
+  if(base<min)return{ok:false,msg:"再買 NT$"+(min-base)+" 就能使用這組折扣碼"};
+  var off=rule.type==="percent"?base*(Number(rule.amount)||0)/100:(Number(rule.amount)||0);
+  if(rule.type!=="percent"&&rule.repeat===true&&min>0)off=Math.floor(base/min)*(Number(rule.amount)||0);/* 累進：每滿 min 折 amount */
+  if(rule.type==="percent"&&rule.max)off=Math.min(off,rule.max);
+  return{ok:true,off:Math.max(0,Math.min(Math.round(off),net))}}
+/* 滿額自動套用的規則（discounts.js 裡寫 auto: true 的） */
+function autoRules(){var L=[];Object.keys(DPLAIN).forEach(function(k){var r=DPLAIN[k];if(r&&r.auto===true)L.push({key:k,code:DKEY[k]||k,rule:r})});
+  Object.keys(DHASH).forEach(function(k){var r=DHASH[k];if(r&&r.auto===true)L.push({key:k,code:"",rule:r})});return L}
+function offText(r){return r.type==="percent"?("打 "+((100-Number(r.amount))/10)+" 折"):("折 NT$"+r.amount)}
 function calc(){
   var sub=0,pr=0,pn=0,lb=[],lf=[];P.forEach(function(x){var q=C[x.id]||0;if(!q)return;sub+=q*x.p;var o=promoOf(x);if(o){pr+=q*o.amt;pn+=q;if(lb.indexOf(o.label)<0)lb.push(o.label);var f=o.label+(rng(o)?"，"+(o.period?o.period+" ":"")+"特價期間："+rng(o):"");if(lf.indexOf(f)<0)lf.push(f)}});
-  var r={sub:sub,promo:pr,pn:pn,plabel:lb.join("、"),plabelF:lf.join("；"),net:sub-pr,off:0,code:"",msg:"",ok:false};
-  if(!applied)return r;
-  var rule=findRule(applied);r.code=DKEY[applied]||applied;
-  if(!rule||rule.enabled===false){r.msg="這組折扣碼目前無法使用";return r}
-  var t=today();
-  if(rule.start&&t<rule.start){r.msg="這組折扣碼還沒開始";return r}
-  if(rule.end&&t>rule.end){r.msg="這組折扣碼已過期";return r}
-  var base=eligible(rule),min=rule.min||0;
-  if(base<=0){r.msg="購物車裡沒有符合這組折扣碼的商品";return r}
-  if(base<min){r.msg="再買 NT$"+(min-base)+" 就能使用這組折扣碼";return r}
-  var off=rule.type==="percent"?base*(Number(rule.amount)||0)/100:(Number(rule.amount)||0);
-  if(rule.type==="percent"&&rule.max)off=Math.min(off,rule.max);
-  r.off=Math.max(0,Math.min(Math.round(off),r.net));r.ok=true;r.msg="已套用："+(rule.note||r.code)+(pr>0?"（以促銷後金額計算）":"");return r}
+  var r={sub:sub,promo:pr,pn:pn,plabel:lb.join("、"),plabelF:lf.join("；"),net:sub-pr,off:0,code:"",msg:"",ok:false,auto:false,autoKey:"",label:""};
+  /* 滿額自動折扣（多組時用折最多的） */
+  var best=null;autoRules().forEach(function(a){var o=ruleOut(a.rule,r.net,pr);if(o.ok&&(!best||o.off>best.off))best={off:o.off,a:a}});
+  var man=null;
+  if(applied){var rule=findRule(applied);r.code=DKEY[applied]||applied;man=ruleOut(rule,r.net,pr);
+    /* 一張訂單只用一組：自己輸入的折扣碼能用、而且不比自動折扣少，就用它 */
+    if(man.ok&&(!best||man.off>=best.off)){r.ok=true;r.off=man.off;r.label="折扣碼 "+r.code;r.msg="已套用："+(rule.note||r.code)+(pr>0?"（以促銷後金額計算）":"");return r}
+    r.msg=man.ok?("這組折扣碼折 NT$"+man.off+"，滿額自動折扣比較划算，已幫你改用自動折扣"):man.msg}
+  if(best){r.ok=true;r.auto=true;r.autoKey=best.a.key;r.off=best.off;r.code=best.a.code;var nt=best.a.rule.note||("滿 NT$"+(best.a.rule.min||0)+" "+offText(best.a.rule));
+    r.label="滿額自動折扣（"+nt+"）";r.msg=man?r.msg:("已自動套用滿額折扣："+nt)}
+  return r}
+/* 湊額提示：已自動折扣時顯示折了多少與下一級；還沒達到時顯示差多少 */
+function nudge(r){
+  if(r.ok&&!r.auto)return"";
+  var bar=function(p){return'<span class="nbar"><i style="width:'+Math.max(4,Math.min(100,p))+'%"></i></span>'};
+  if(r.auto){var R=DPLAIN[r.autoKey]||DHASH[r.autoKey],mn=R.min||0,b0=eligible(R);
+    if(R.repeat===true&&mn>0&&R.type!=="percent"){var st=Math.floor(b0/mn),nd=(st+1)*mn-b0;
+      return'<div class="nudge ok">🎉 已滿 NT$'+(st*mn)+'，自動折 NT$'+r.off+'<br>再買 <b>NT$'+nd+'</b>，再折 NT$'+R.amount+bar(Math.round((b0-st*mn)/mn*100))+'</div>'}
+    return'<div class="nudge ok">🎉 已滿 NT$'+mn+'，自動折 NT$'+r.off+'</div>'}
+  var t=today(),best=null;autoRules().forEach(function(a){var R=a.rule;if(R.enabled===false||(R.start&&t<R.start)||(R.end&&t>R.end))return;
+    var base=eligible(R),min=R.min||0,need=min-base;if(need>0&&(!best||need<best.need))best={need:need,base:base,min:min,R:R}});
+  if(!best)return"";
+  return'<div class="nudge">再買 <b>NT$'+best.need+'</b>，就自動'+offText(best.R)+'（滿 NT$'+best.min+(best.R.repeat===true?'，每多 NT$'+best.min+' 再'+offText(best.R):'')+'）'+bar(Math.round(best.base/best.min*100))+'</div>'}
 function stockOf(x){var v=(typeof STOCK!=="undefined"&&STOCK)?STOCK[x.n]:null;return (v===null||v===undefined||v==="")?Infinity:Math.max(0,Number(v)||0)}
-function inCat(x,t){return t==="全部"||CAT[x.id]===t||(t==="王品"&&x.n.indexOf("王品")===0)||(ALSO[x.id]||[]).indexOf(t)>-1}
+var SALE="特價中";
+/* 分類判斷：「特價中」是自動分類（有促銷且有庫存）；促銷本身的適用分類用 inCatRaw，避免互相呼叫 */
+function inCat(x,t){return t===SALE?(stockOf(x)>0&&!!promoOf(x)):inCatRaw(x,t)}
+function inCatRaw(x,t){return t==="全部"||CAT[x.id]===t||(t==="王品"&&x.n.indexOf("王品")===0)||(ALSO[x.id]||[]).indexOf(t)>-1}
 P.sort(function(a,b){var x=ORD.indexOf(a.id),y=ORD.indexOf(b.id);return (x<0?999:x)-(y<0?999:y)});
 function $(s){return document.getElementById(s)}
 function heroHtml(){var t=today(),L=(typeof HERO!=="undefined"&&HERO?HERO:[]).filter(function(s){return s&&s.enabled!==false&&(!s.start||t>=s.start)&&(!s.end||t<=s.end)});
@@ -288,10 +324,13 @@ function heroGo(i){var s=HEROL[i];if(!s)return;var x=s.item&&P.filter(function(p
   var el=x&&document.querySelector('.card[data-pid="'+x.id+'"]');
   if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(function(){el.classList.remove("flash")},1600)}
   else $("tabs").scrollIntoView({behavior:"smooth",block:"start"})}
+/* 分類列：「全部」後面自動插入「特價中」（有特價商品時才出現） */
+function tabList(){var L=TABS.filter(function(t){return t!==SALE});if(P.some(function(x){return inCat(x,SALE)})){var i=L.indexOf("全部");L.splice(i<0?0:i+1,0,SALE)}return L}
 function draw(){
   $("promoBar").innerHTML=bar();
   P.forEach(function(x){var st=stockOf(x);if(st!==Infinity&&(C[x.id]||0)>st)C[x.id]=st});
-  $("tabs").innerHTML=TABS.map(function(t){return '<button data-cat="'+t+'"'+(t===cat?' class="on"':'')+'>'+t+'<i>'+P.filter(function(x){return inCat(x,t)}).length+'</i></button>'}).join("");
+  var TL=tabList();if(TL.indexOf(cat)<0)cat="全部";
+  $("tabs").innerHTML=TL.map(function(t){return '<button data-cat="'+t+'"'+(t===cat?' class="on"':'')+(t===SALE?' style="--sale:1"':'')+'>'+(t===SALE?"🔥 ":"")+t+'<i>'+P.filter(function(x){return inCat(x,t)}).length+'</i></button>'}).join("");
   $("grid").innerHTML=P.filter(function(x){return inCat(x,cat)&&x.n.toLowerCase().indexOf(kw)>-1}).sort(function(a,b){return (stockOf(a)<=0)-(stockOf(b)<=0)}).map(function(x){var q=C[x.id]||0,st=stockOf(x),out=st<=0,pm=out?null:promoOf(x),sb=out?'已售完':(st<=5?'只剩 '+st+' 件':''),badge=(sb?'<span class="badge'+(out?'':' low')+(pm?' stk':'')+'">'+sb+'</span>':'')+(pm?'<span class="badge promo">'+pm.label+'</span>':'');
     return '<div class="card'+(q?' on':'')+(out?' out':'')+'" data-pid="'+x.id+'"><div class="imgwrap"><img src="'+x.i+'" alt="'+x.n+'" loading="lazy" decoding="async">'+badge+'</div><div class="info"><div class="name">'+x.n+'</div><div class="price">'+(pm?'<span class="was"><s>NT$ '+x.p+'</s>'+(rng(pm)?'<em>特價期間：'+rng(pm)+'</em>':'')+'</span>':'')+'<small>NT$</small>'+(x.p-(pm?pm.amt:0))+'</div>'+
     (out?'<button class="add" disabled>已售完</button>':q?'<div class="qty"><button data-d="-1" data-id="'+x.id+'">−</button><span>'+q+'</span><button data-d="1" data-id="'+x.id+'"'+(q>=st?' disabled':'')+'>+</button></div>'
@@ -315,7 +354,7 @@ function drawerRender(n){
   var r=calc(),hp=r.promo>0;
   $("dsubRow").style.display=(hp||r.ok)?"flex":"none";$("dsubLabel").textContent=hp?"小計（原價）":"小計";$("dsub").textContent="NT$"+r.sub;
   $("dpromoRow").style.display=hp?"flex":"none";$("dpromoLabel").textContent="促銷折扣（"+r.plabel+"，共 "+r.pn+" 件）";$("dpromoAmt").textContent="−NT$"+r.promo;
-  $("dcodeRow").style.display=r.ok?"flex":"none";$("dcodeLabel").textContent="折扣碼 "+r.code;$("dcodeAmt").textContent="−NT$"+r.off;
+  $("dcodeRow").style.display=r.ok?"flex":"none";$("dcodeLabel").textContent=r.label;$("dnudge").innerHTML=n?nudge(r):"";$("dcodeAmt").textContent="−NT$"+r.off;
   $("dhint").style.display=r.ok?"none":"block";$("dtot").textContent="NT$"+(r.net-r.off)}
 function text(){
   if(!ORDER)newOrder();
@@ -325,7 +364,7 @@ function text(){
   var r=calc();
   if(r.promo>0)t+="小計（原價）：NT$"+r.sub+"\n促銷折扣（"+r.plabelF+"）：−NT$"+r.promo+"\n";
   else if(r.ok)t+="小計：NT$"+r.sub+"\n";
-  if(r.ok)t+="折扣碼："+r.code+"（−NT$"+r.off+"）\n";
+  if(r.ok)t+=(r.auto?"滿額自動折扣："+r.label.slice(7,-1):"折扣碼："+r.code)+"（−NT$"+r.off+"）\n";
   t+=((r.ok||r.promo>0)?"應付金額：NT$":"合計：NT$")+(r.net-r.off)+"\n";
   if($("who").value.trim())t+="姓名："+$("who").value.trim()+"\n";
   if($("note").value.trim())t+="備註："+$("note").value.trim()+"\n";
@@ -337,8 +376,8 @@ function sheet(){
   var r=calc(),hp=r.promo>0;
   $("sub").textContent="NT$"+r.sub;$("subLabel").textContent=hp?"小計（原價）":"小計";$("subRow").style.display=(hp||r.ok)?"flex":"none";
   $("promoRow").style.display=hp?"flex":"none";$("promoLabel").textContent="促銷折扣（"+r.plabel+"，共 "+r.pn+" 件）";$("promoAmt").textContent="−NT$"+r.promo;
-  $("discRow").style.display=r.ok?"flex":"none";$("discLabel").textContent="折扣碼 "+r.code;$("discAmt").textContent="−NT$"+r.off;
-  var m=$("codeMsg");if(applied){m.textContent=r.msg;m.className="codemsg "+(r.ok?"ok":"bad")}else{m.textContent=codeErr;m.className="codemsg bad"}
+  $("discRow").style.display=r.ok?"flex":"none";$("discLabel").textContent=r.label;$("snudge").innerHTML=nudge(r);$("discAmt").textContent="−NT$"+r.off;
+  var m=$("codeMsg");if(applied){m.textContent=r.msg;m.className="codemsg "+(r.ok&&!r.auto?"ok":"bad")}else{m.textContent=codeErr;m.className="codemsg bad"}
   $("applyCode").textContent=applied?"移除":"套用";$("code").readOnly=!!applied;
   if(!ORDER)newOrder();$("ono").textContent="訂單編號 #"+ORDER.no+"　"+ORDER.time;
   $("tot").textContent="NT$"+(r.net-r.off);$("ln").href="https://line.me/R/msg/text/?"+encodeURIComponent(text())}
