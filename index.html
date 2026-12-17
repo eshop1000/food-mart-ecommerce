@@ -125,7 +125,7 @@ button{font:inherit;cursor:pointer;border:0}
 .tabwrap.hl .tabs{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px);mask-image:linear-gradient(to right,transparent,#000 44px)}
 .tabwrap.hl.hr .tabs{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
 @media (hover:none){.tnav{display:none!important}}
-/* ===== 網站外觀：繽紛（預設）＝沒有 data-look 或不是 classic；原本＝data-look="classic"（就是上面的原始樣式，會跟著手機深色模式） ===== */
+/* ===== 網站外觀：繽紛（預設）＝沒有 data-look 或不是 classic；暖橘＝data-look="classic"（就是上面的原始樣式，會跟著手機深色模式） ===== */
 header{position:relative}
 .lookbtn{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top,0px));font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 :root:not([data-look="classic"]) .lookbtn{border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
@@ -139,6 +139,9 @@ header{position:relative}
 :root:not([data-look="classic"]) .htrack .hs{border:0;box-shadow:none;border-radius:0}
 :root:not([data-look="classic"]) .hdots button{border:1.5px solid var(--ink);background:var(--card)}:root:not([data-look="classic"]) .hdots button.on{background:var(--accent)}
 :root:not([data-look="classic"]) .harr{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+/* 確認訂單上方的訂單編號 */
+.toast{white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.ono{margin:-4px 0 8px;color:var(--mute);font-size:13px;font-weight:600}
 /* ===== 右上角購物車圖示（固定在畫面上，捲動時一直看得到） ===== */
 .topcart{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:6;width:46px;height:46px;border-radius:50%;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;padding:0}
 .topcart svg{width:24px;height:24px}.topcart:focus-visible{outline:2px solid var(--btn);outline-offset:2px}
@@ -172,7 +175,7 @@ header{max-width:1000px;margin-left:auto;margin-right:auto}
 <div class="row disc" id="dcodeRow" style="display:none"><span id="dcodeLabel"></span><span id="dcodeAmt"></span></div>
 <div class="tt"><span>合計</span><span id="dtot">NT$0</span></div><button class="go" id="dgo" type="button">前往結帳</button><button class="cont" id="dcont" type="button">繼續選購</button><div class="hint" id="dhint">折扣碼在下一步輸入</div></div></aside>
 <div class="mask" id="mask"><div class="sheet">
-<h2>確認訂單</h2><div id="lines"></div>
+<h2>確認訂單</h2><p class="ono" id="ono"></p><div id="lines"></div>
 <div class="row" id="subRow" style="display:none"><span id="subLabel">小計</span><span id="sub"></span></div>
 <div class="row disc promo" id="promoRow" style="display:none"><span id="promoLabel"></span><span id="promoAmt"></span></div>
 <div class="codebox"><input id="code" placeholder="有折扣碼嗎？" autocomplete="off" autocapitalize="characters"><button id="applyCode" type="button">套用</button></div>
@@ -193,6 +196,13 @@ header{max-width:1000px;margin-left:auto;margin-right:auto}
 <script>
 if(typeof P==="undefined"){document.body.innerHTML='<div style="padding:48px 20px;text-align:center;font:16px/1.8 sans-serif;color:#7a5a00">商品資料載入失敗。<br>請按 Ctrl+F5 重新整理；如果還是這樣，請確認 products.js、hero.js 和 images 資料夾都已上傳到 GitHub。</div>';throw new Error("products.js 未載入")}
 var C={};
+/* 記在客人自己手機上的資料（不會傳到任何地方）：eshop-cart 購物車、eshop-who 姓名、eshop-look 外觀 */
+var LS={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{if(v==null||v==="")localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}};
+var CART_DAYS=14,ORDER=null;
+function saveCart(sent){var c={},k=0;Object.keys(C).forEach(function(id){if(C[id]>0){c[id]=C[id];k++}});LS.set("eshop-cart",k?JSON.stringify({t:Date.now(),c:c,sent:!!sent}):null)}
+function pad2(v){return("0"+v).slice(-2)}
+function newOrder(){var d=new Date(),ch="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r=ch.charAt(Math.floor(Math.random()*ch.length))+ch.charAt(Math.floor(Math.random()*ch.length));
+  ORDER={no:pad2(d.getMonth()+1)+pad2(d.getDate())+"-"+pad2(d.getHours())+pad2(d.getMinutes())+"-"+r,time:(d.getMonth()+1)+"/"+d.getDate()+"（"+"日一二三四五六".charAt(d.getDay())+"）"+pad2(d.getHours())+":"+pad2(d.getMinutes())}}
 var cat="全部",kw="";
 var SHA_K=[],SHA_H=[];
 (function(){var n=0,c=2;while(SHA_K.length<64){var ok=true;for(var d=2;d*d<=c;d++)if(c%d===0){ok=false;break}
@@ -287,7 +297,7 @@ function draw(){
     (out?'<button class="add" disabled>已售完</button>':q?'<div class="qty"><button data-d="-1" data-id="'+x.id+'">−</button><span>'+q+'</span><button data-d="1" data-id="'+x.id+'"'+(q>=st?' disabled':'')+'>+</button></div>'
       :'<button class="add" data-d="1" data-id="'+x.id+'">加入購物車</button>')+'</div></div>'}).join("")||'<div class="empty">找不到符合的商品</div>';
   var n=0,s=0;P.forEach(function(x){var q=C[x.id]||0;n+=q;s+=q*unit(x)});
-  $("cnt").textContent=n;$("tcnt").textContent=n?String(n):"";$("topCart").setAttribute("aria-label","購物車，目前 "+n+" 件");$("sum").textContent="NT$"+s;$("open").disabled=!n;$("peek").disabled=!n;pop(n);drawerRender(n);tabEdges(true);return s}
+  $("cnt").textContent=n;$("tcnt").textContent=n?String(n):"";$("topCart").setAttribute("aria-label","購物車，目前 "+n+" 件");$("sum").textContent="NT$"+s;$("open").disabled=!n;$("peek").disabled=!n;pop(n);drawerRender(n);tabEdges(true);saveCart();return s}
 var dOpen=false,lastN=0,lastCat=null;
 function tabEdges(chk){var t=$("tabs"),w=$("tabwrap");if(chk&&lastCat!==cat){lastCat=cat;var on=t.querySelector("button.on");if(on){var l=on.offsetLeft,r=l+on.offsetWidth;if(l<t.scrollLeft+40||r>t.scrollLeft+t.clientWidth-40)t.scrollLeft=Math.max(0,l-t.clientWidth/2+on.offsetWidth/2)}}
   if(t.scrollLeft>4)w.classList.add("hl");else w.classList.remove("hl");if(t.scrollLeft+t.clientWidth<t.scrollWidth-4)w.classList.add("hr");else w.classList.remove("hr")}
@@ -308,7 +318,8 @@ function drawerRender(n){
   $("dcodeRow").style.display=r.ok?"flex":"none";$("dcodeLabel").textContent="折扣碼 "+r.code;$("dcodeAmt").textContent="−NT$"+r.off;
   $("dhint").style.display=r.ok?"none":"block";$("dtot").textContent="NT$"+(r.net-r.off)}
 function text(){
-  var t="【訂單】\n";
+  if(!ORDER)newOrder();
+  var t="【訂單】#"+ORDER.no+"\n下單時間："+ORDER.time+"\n";
   P.forEach(function(x){var q=C[x.id]||0;if(!q)return;var o=promoOf(x);
     t+=x.n+" ×"+q+"　NT$"+(q*(x.p-(o?o.amt:0)))+(o?"（原價 "+(q*x.p)+"，促銷 −"+(q*o.amt)+"）":"")+"\n"});
   var r=calc();
@@ -329,6 +340,7 @@ function sheet(){
   $("discRow").style.display=r.ok?"flex":"none";$("discLabel").textContent="折扣碼 "+r.code;$("discAmt").textContent="−NT$"+r.off;
   var m=$("codeMsg");if(applied){m.textContent=r.msg;m.className="codemsg "+(r.ok?"ok":"bad")}else{m.textContent=codeErr;m.className="codemsg bad"}
   $("applyCode").textContent=applied?"移除":"套用";$("code").readOnly=!!applied;
+  if(!ORDER)newOrder();$("ono").textContent="訂單編號 #"+ORDER.no+"　"+ORDER.time;
   $("tot").textContent="NT$"+(r.net-r.off);$("ln").href="https://line.me/R/msg/text/?"+encodeURIComponent(text())}
 document.addEventListener("click",function(e){var b=e.target.closest("button[data-id]");
   if(b){var id=b.dataset.id,it=P.filter(function(x){return String(x.id)===id})[0],mx=it?stockOf(it):Infinity;C[id]=Math.min(mx,Math.max(0,(C[id]||0)+Number(b.dataset.d)));draw();return}});
@@ -336,16 +348,18 @@ document.addEventListener("click",function(e){var t=e.target.closest("button[dat
 document.addEventListener("click",function(e){var t=e.target.closest("button[data-hero]");if(t)heroGo(Number(t.dataset.hero))});
 document.addEventListener("click",function(e){var t=e.target.closest("[data-hd]");if(!t)return;var d=t.dataset.hd;heroGoTo(d==="prev"?HI-1:d==="next"?HI+1:Number(d))});
 $("kw").oninput=function(){kw=this.value.trim().toLowerCase();draw()};
-$("open").onclick=function(){sheet();$("mask").classList.add("on")};
+$("open").onclick=function(){newOrder();sheet();$("mask").classList.add("on")};
 $("peek").onclick=function(){drawerOpen(true)};
 $("topCart").onclick=function(){if(lastN>0)drawerOpen(true);else toast("購物車還是空的，先挑幾樣吧")};
 $("tabs").addEventListener("scroll",function(){tabEdges()});window.addEventListener("resize",function(){tabEdges()});
 $("tl").onclick=function(){$("tabs").scrollBy({left:-$("tabs").clientWidth*0.7,behavior:"smooth"})};$("tr").onclick=function(){$("tabs").scrollBy({left:$("tabs").clientWidth*0.7,behavior:"smooth"})};
 $("dclose").onclick=$("dcont").onclick=$("dmask").onclick=function(){drawerOpen(false)};
-$("dgo").onclick=function(){drawerOpen(false);sheet();$("mask").classList.add("on")};
+$("dgo").onclick=function(){drawerOpen(false);newOrder();sheet();$("mask").classList.add("on")};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&dOpen)drawerOpen(false)});
 $("cl").onclick=function(){$("mask").classList.remove("on")};
-$("who").oninput=$("note").oninput=sheet;
+$("note").oninput=sheet;
+$("who").oninput=function(){LS.set("eshop-who",this.value.trim());sheet()};
+$("who").value=LS.get("eshop-who")||"";
 $("applyCode").onclick=function(){
   if(applied){applied="";codeErr="";$("code").value="";sheet();return}
   var v=norm($("code").value);
@@ -354,14 +368,19 @@ $("applyCode").onclick=function(){
   if(!rule||rule.enabled===false){codeErr="查無此折扣碼，請確認有沒有輸入錯誤";sheet();return}
   applied=v;codeErr="";sheet()};
 $("code").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();$("applyCode").click()}};
-$("cp").onclick=function(){var t=text(),ok=function(){toast("已複製訂單")};
+$("ln").addEventListener("click",function(){saveCart(true)});
+$("cp").onclick=function(){var t=text(),ok=function(){saveCart(true);toast("已複製訂單")};
   try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}
   function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){}a.remove()}};
 function lookNow(){return document.documentElement.getAttribute("data-look")==="classic"?"classic":"bold"}
 function lookShop(){return (typeof LOOK!=="undefined"&&LOOK==="classic")?"classic":"bold"}
-function lookSet(v){if(v==="classic")document.documentElement.setAttribute("data-look","classic");else document.documentElement.removeAttribute("data-look");var b=$("lookBtn");b.textContent="🎨 換成"+(v==="classic"?"繽紛":"原本");b.setAttribute("aria-label","目前外觀："+(v==="classic"?"原本":"繽紛")+"，按一下換成"+(v==="classic"?"繽紛":"原本"))}
+function lookSet(v){if(v==="classic")document.documentElement.setAttribute("data-look","classic");else document.documentElement.removeAttribute("data-look");var b=$("lookBtn");b.textContent="🎨 換成"+(v==="classic"?"繽紛":"暖橘");b.setAttribute("aria-label","目前外觀："+(v==="classic"?"暖橘":"繽紛")+"，按一下換成"+(v==="classic"?"繽紛":"暖橘"))}
 (function(){var mine=null;try{mine=localStorage.getItem("eshop-look")}catch(e){}lookSet(mine==="bold"||mine==="classic"?mine:lookShop())})();
 $("lookBtn").onclick=function(){var v=lookNow()==="classic"?"bold":"classic";lookSet(v);try{if(v===lookShop())localStorage.removeItem("eshop-look");else localStorage.setItem("eshop-look",v)}catch(e){}};
 $("hero").innerHTML=heroHtml();heroSetup();
+var restored=0;(function(){var o=null;try{o=JSON.parse(LS.get("eshop-cart")||"null")}catch(e){}
+  if(!o||!o.c||typeof o.c!=="object")return;if(o.sent||!o.t||Date.now()-o.t>CART_DAYS*864e5){LS.set("eshop-cart",null);return}
+  P.forEach(function(x){var q=Math.floor(Number(o.c[x.id])||0),st=stockOf(x);if(q>0&&st>0){C[x.id]=Math.min(q,st);restored+=C[x.id]}})})();
 draw();
+if(restored)toast("已保留你上次的購物車（"+restored+" 件）");
 </script></body></html>
