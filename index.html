@@ -281,11 +281,11 @@ function calc(){
   var best=null;autoRules().forEach(function(a){var o=ruleOut(a.rule,r.net,pr);if(o.ok&&(!best||o.off>best.off))best={off:o.off,a:a}});
   var man=null;
   if(applied){var rule=findRule(applied);r.code=DKEY[applied]||applied;man=ruleOut(rule,r.net,pr);
-    /* 一張訂單只用一組：自己輸入的折扣碼能用、而且不比自動折扣少，就用它 */
-    if(man.ok&&(!best||man.off>=best.off)){r.ok=true;r.off=man.off;r.label="折扣碼 "+r.code;r.msg="已套用："+(rule.note||r.code)+(pr>0?"（以促銷後金額計算）":"");return r}
-    r.msg=man.ok?("這組折扣碼折 NT$"+man.off+"，滿額自動折扣比較划算，已幫你改用自動折扣"):man.msg}
+    /* 一張訂單只用一組：客人輸入的折扣碼能用就用它，取消滿額自動折扣（按「移除」恢復） */
+    if(man.ok){r.ok=true;r.off=man.off;r.label="折扣碼 "+r.code;r.msg="已套用："+(rule.note||r.code)+(pr>0?"（以促銷後金額計算）":"")+(best?(best.off>man.off?"。提醒：滿額自動折扣可折 NT$"+best.off+"，比較划算，要改回請按「移除」":"。已取消滿額自動折扣（一次只能用一組）"):"");r.cancelAuto=!!best;return r}
+    r.msg=man.msg+(best?"；先幫你用滿額自動折扣":"")}
   if(best){r.ok=true;r.auto=true;r.autoKey=best.a.key;r.off=best.off;r.code=best.a.code;var nt=best.a.rule.note||("滿 NT$"+(best.a.rule.min||0)+" "+offText(best.a.rule));
-    r.label="滿額自動折扣（"+nt+"）";r.msg=man?r.msg:("已自動套用滿額折扣："+nt)}
+    r.label="滿額自動折扣（"+nt+"）";if(!man)r.msg="已自動套用滿額折扣："+nt}
   return r}
 /* 湊額提示：已自動折扣時顯示折了多少與下一級；還沒達到時顯示差多少 */
 function nudge(r){
@@ -378,7 +378,7 @@ function sheet(){
   $("promoRow").style.display=hp?"flex":"none";$("promoLabel").textContent="促銷折扣（"+r.plabel+"，共 "+r.pn+" 件）";$("promoAmt").textContent="−NT$"+r.promo;
   $("discRow").style.display=r.ok?"flex":"none";$("discLabel").textContent=r.label;$("snudge").innerHTML=nudge(r);$("discAmt").textContent="−NT$"+r.off;
   var m=$("codeMsg");if(applied){m.textContent=r.msg;m.className="codemsg "+(r.ok&&!r.auto?"ok":"bad")}else{m.textContent=codeErr;m.className="codemsg bad"}
-  $("applyCode").textContent=applied?"移除":"套用";$("code").readOnly=!!applied;
+  $("applyCode").textContent=applied?"移除":"套用";$("code").readOnly=!!applied;$("code").placeholder=r.auto?"有其他折扣碼？輸入後改用它（不併用）":"有折扣碼嗎？";
   if(!ORDER)newOrder();$("ono").textContent="訂單編號 #"+ORDER.no+"　"+ORDER.time;
   $("tot").textContent="NT$"+(r.net-r.off);$("ln").href="https://line.me/R/msg/text/?"+encodeURIComponent(text())}
 document.addEventListener("click",function(e){var b=e.target.closest("button[data-id]");
