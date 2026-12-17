@@ -145,6 +145,13 @@ header{position:relative}
 .nbar{display:block;height:6px;border-radius:99px;background:rgba(0,0,0,.08);margin-top:6px;overflow:hidden}.nbar i{display:block;height:100%;border-radius:99px;background:var(--btn)}
 @media (prefers-color-scheme:dark){:root[data-look="classic"] .nudge{background:#3d2a12;color:#ffd8a8}:root[data-look="classic"] .nudge b{color:#ffa8a8}:root[data-look="classic"] .nudge.ok{background:#1d3a26;color:#b2f2bb}}
 :root:not([data-look="classic"]) .nudge{border:2px solid var(--ink)}
+/* 購物車「全部清空」 */
+.dhr{display:flex;align-items:center;gap:4px}
+.dh .clr{font-size:13px;font-weight:700;line-height:1;color:var(--mute);background:none;border:1px solid var(--line);border-radius:999px;padding:7px 11px}
+.dh .clr{white-space:nowrap}
+@media (max-width:360px){.dh h2{font-size:16px}.dh .clr{padding:6px 9px;font-size:12px}.dh button#dclose{padding:4px 4px}}
+.dh .clr:hover{color:#B3261E;border-color:#B3261E}
+:root:not([data-look="classic"]) .dh .clr{border:2px solid var(--ink);color:var(--ink)}
 /* 確認訂單上方的訂單編號 */
 .toast{white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 .ono{margin:-4px 0 8px;color:var(--mute);font-size:13px;font-weight:600}
@@ -174,7 +181,7 @@ header{max-width:1000px;margin-left:auto;margin-right:auto}
 <div class="grid" id="grid"></div>
 <div class="bar" id="cbar"><button class="peek" id="peek" type="button" disabled>🛒 共 <span id="cnt">0</span> 件　<b id="sum">NT$0</b><i>查看購物車 ›</i></button><button class="go" id="open" disabled>結帳</button></div>
 <div class="dmask" id="dmask"></div>
-<aside class="drawer" id="drawer" aria-hidden="true"><div class="dh"><h2>購物車（<span id="dcnt">0</span> 件）</h2><button id="dclose" type="button" aria-label="關閉">×</button></div>
+<aside class="drawer" id="drawer" aria-hidden="true"><div class="dh"><h2>購物車（<span id="dcnt">0</span> 件）</h2><span class="dhr"><button id="dclear" type="button" class="clr">🗑 全部清空</button><button id="dclose" type="button" aria-label="關閉">×</button></span></div>
 <div class="promobar" id="dpromo"></div><div class="dl" id="dlist"></div>
 <div class="df"><div class="row" id="dsubRow" style="display:none"><span id="dsubLabel">小計</span><span id="dsub"></span></div>
 <div class="row disc promo" id="dpromoRow" style="display:none"><span id="dpromoLabel"></span><span id="dpromoAmt"></span></div>
@@ -392,6 +399,7 @@ $("peek").onclick=function(){drawerOpen(true)};
 $("topCart").onclick=function(){if(lastN>0)drawerOpen(true);else toast("購物車還是空的，先挑幾樣吧")};
 $("tabs").addEventListener("scroll",function(){tabEdges()});window.addEventListener("resize",function(){tabEdges()});
 $("tl").onclick=function(){$("tabs").scrollBy({left:-$("tabs").clientWidth*0.7,behavior:"smooth"})};$("tr").onclick=function(){$("tabs").scrollBy({left:$("tabs").clientWidth*0.7,behavior:"smooth"})};
+$("dclear").onclick=function(){if(!lastN)return;if(!confirm("確定要清空購物車嗎？（"+lastN+" 件商品會全部移除）"))return;C={};applied="";codeErr="";$("code").value="";draw();toast("購物車已清空")};
 $("dclose").onclick=$("dcont").onclick=$("dmask").onclick=function(){drawerOpen(false)};
 $("dgo").onclick=function(){drawerOpen(false);newOrder();sheet();$("mask").classList.add("on")};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&dOpen)drawerOpen(false)});
