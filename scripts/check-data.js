@@ -279,7 +279,9 @@ function checkPromos(P, TABS) {
 function checkHero(P, TABS) {
   if (!exists('hero.js')) return;
   let H;
-  try { H = runVarsFile('hero.js', ['HERO']).HERO; } catch (e) { err(`hero.js 無法執行：${e.message}`); return; }
+  let LOOK;
+  try { const v = runVarsFile('hero.js', ['HERO', 'LOOK']); H = v.HERO; LOOK = v.LOOK; } catch (e) { err(`hero.js 無法執行：${e.message}`); return; }
+  if (LOOK !== undefined && LOOK !== 'simple' && LOOK !== 'bold') warn(`hero.js 的 LOOK 只能是 "simple"（簡約）或 "bold"（繽紛），目前是 ${JSON.stringify(LOOK)}，網站會用簡約`);
   if (!Array.isArray(H)) { err('hero.js 沒有定義 HERO 陣列'); return; }
   const html = read('index.html');
   if (!/<script[^>]*src=["']hero\.js["']/.test(html)) err('index.html 沒有載入 hero.js，橫幅不會顯示');
