@@ -213,7 +213,7 @@ function checkDiscounts(P, TABS) {
     n++;
     const label = /^[0-9a-f]{64}$/i.test(k) ? `${k.slice(0, 8)}…（${r && r.note ? r.note : '無說明'}）` : `明碼 ${q(k)}`;
     if (/^[0-9a-f]{64}$/i.test(k)) { if (k !== k.toLowerCase()) warn(`${label}：雜湊含大寫字母，建議改小寫`); }
-    else warn(`${label}：折扣碼是以明碼存放，公開倉庫任何人都看得到，建議改用 code-tool 產生雜湊`);
+    else if (!(r && r.auto === true)) warn(`${label}：折扣碼是以明碼存放，公開倉庫任何人都看得到，建議改用 code-tool 產生雜湊（公開的滿額自動折扣請加 auto: true）`);
     if (!r || typeof r !== 'object') { err(`${label}：設定不是物件`); continue; }
     if (!['fixed', 'percent'].includes(r.type)) err(`${label}：type 只能是 "fixed" 或 "percent"，目前是 ${JSON.stringify(r.type)}`);
     if (!(typeof r.amount === 'number' && r.amount > 0)) err(`${label}：amount 必須是大於 0 的數字`);
@@ -223,6 +223,9 @@ function checkDiscounts(P, TABS) {
     for (const f of ['start', 'end']) if (r[f] != null && !isDate(r[f])) err(`${label}：${f} 日期格式要是真實存在的 YYYY-MM-DD，目前是 ${JSON.stringify(r[f])}`);
     if (isDate(r.start || '') && isDate(r.end || '') && r.start > r.end) err(`${label}：start（${r.start}）晚於 end（${r.end}）`);
     if (r.enabled != null && typeof r.enabled !== 'boolean') err(`${label}：enabled 必須是 true 或 false`);
+    for (const f of ['auto', 'repeat']) if (r[f] != null && typeof r[f] !== 'boolean') err(`${label}：${f} 必須是 true 或 false`);
+    if (r.repeat === true && r.type !== 'fixed') warn(`${label}：repeat（累進）只對 fixed 有效`);
+    if (r.repeat === true && !(r.min > 0)) err(`${label}：repeat（累進）一定要有大於 0 的 min`);
     if (r.type === 'fixed' && r.min != null && r.amount > r.min && r.min > 0) warn(`${label}：折扣 ${r.amount} 大於最低消費 ${r.min}，可能設定有誤`);
     if (r.end && isDate(r.end) && r.end < today && r.enabled !== false) warn(`${label}：已於 ${r.end} 過期，仍是啟用狀態`);
     (r.categories || []).forEach((c) => { if (TABS && !TABS.includes(c)) err(`${label}：categories 的 ${q(c)} 不在分頁清單裡`); });
@@ -230,6 +233,7 @@ function checkDiscounts(P, TABS) {
     if (!r.note) warn(`${label}：沒有 note 說明，之後很難辨認是哪一組`);
   }
   info.push(`折扣碼：${n} 組`);
+  if (TABS && TABS.includes('特價中')) warn('分類「特價中」是網頁自動產生的（列出目前有促銷的商品），products.js 的 TABS 不要再自己加這個名稱');
   // 不該公開的檔案
   if (exists('admin.html')) warn('admin.html 在公開倉庫裡，任何人都打得開（不含你的資料，但這是管理用的小工具，建議不要上傳）');
   for (const f of ['code-tool.html', 'codes.txt', '折扣碼.txt', '折扣碼明碼.txt'])
