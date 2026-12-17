@@ -281,7 +281,7 @@ function checkHero(P, TABS) {
   let H;
   let LOOK;
   try { const v = runVarsFile('hero.js', ['HERO', 'LOOK']); H = v.HERO; LOOK = v.LOOK; } catch (e) { err(`hero.js 無法執行：${e.message}`); return; }
-  if (LOOK !== undefined && LOOK !== 'bold' && LOOK !== 'classic') warn(`hero.js 的 LOOK 只能是 "bold"（繽紛）或 "classic"（原本），目前是 ${JSON.stringify(LOOK)}，網站會用繽紛`);
+  if (LOOK !== undefined && LOOK !== 'bold' && LOOK !== 'classic') warn(`hero.js 的 LOOK 只能是 "bold"（繽紛）或 "classic"（暖橘），目前是 ${JSON.stringify(LOOK)}，網站會用繽紛`);
   if (!Array.isArray(H)) { err('hero.js 沒有定義 HERO 陣列'); return; }
   const html = read('index.html');
   if (!/<script[^>]*src=["']hero\.js["']/.test(html)) err('index.html 沒有載入 hero.js，橫幅不會顯示');
