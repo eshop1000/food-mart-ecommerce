@@ -227,7 +227,7 @@ function checkDiscounts(P, TABS) {
     if (r.repeat === true && r.type !== 'fixed') warn(`${label}：repeat（累進）只對 fixed 有效`);
     if (r.repeat === true && !(r.min > 0)) err(`${label}：repeat（累進）一定要有大於 0 的 min`);
     if (r.type === 'fixed' && r.min != null && r.amount > r.min && r.min > 0) warn(`${label}：折扣 ${r.amount} 大於最低消費 ${r.min}，可能設定有誤`);
-    if (r.end && isDate(r.end) && r.end < today && r.enabled !== false) warn(`${label}：已於 ${r.end} 過期，仍是啟用狀態`);
+    if (r.end && isDate(r.end) && r.end < today && r.enabled !== false) warn(`${label}：已於 ${r.end} 過期，網站已自動停止，可以刪除`);
     (r.categories || []).forEach((c) => { if (TABS && !TABS.includes(c)) err(`${label}：categories 的 ${q(c)} 不在分頁清單裡`); });
     (r.items || []).forEach((it) => { if (!pnames.has(it)) err(`${label}：items 的 ${q(it)} 不是現有商品名稱`); });
     if (!r.note) warn(`${label}：沒有 note 說明，之後很難辨認是哪一組`);
@@ -270,7 +270,7 @@ function checkPromos(P, TABS) {
     if (r.title != null && typeof r.title !== 'string') err(`${label}：title 必須是文字`);
     if (r.period != null && typeof r.period !== 'string') err(`${label}：period 必須是文字`);
     if (r.enabled != null && typeof r.enabled !== 'boolean') err(`${label}：enabled 必須是 true 或 false`);
-    if (r.end && isDate(r.end) && r.end < today && r.enabled !== false) warn(`${label}：已於 ${r.end} 過期，仍是啟用狀態`);
+    if (r.end && isDate(r.end) && r.end < today && r.enabled !== false) warn(`${label}：已於 ${r.end} 過期，網站已自動停止，可以刪除`);
     const matched = P.filter((x) => (r.items || []).includes(x.n) || (r.categories || []).some((c) => matchCat(x, c, d0)));
     if (!matched.length) warn(`${label}：目前沒有任何商品符合，這組促銷不會有效果`);
     matched.filter((x) => r.amount >= x.p).forEach((x) => warn(`${label}：折扣 ${r.amount} 元大於等於商品價格，${x.n}（NT$${x.p}）會變成 0 元`));
